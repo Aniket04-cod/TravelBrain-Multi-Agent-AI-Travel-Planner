@@ -7,7 +7,8 @@ call is patched at the agent module that imports it.
 """
 
 import os
-from typing import Any, Callable
+from collections.abc import Callable
+from typing import Any
 
 import pytest
 from langchain_core.language_models.chat_models import BaseChatModel

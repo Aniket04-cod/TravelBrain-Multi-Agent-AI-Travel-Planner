@@ -6,8 +6,9 @@ import threading
 import traceback
 from pathlib import Path
 
+# This is to allow nested event loops for async calls in FastAPI
+import nest_asyncio
 import uvicorn
-
 from fastapi import FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse, JSONResponse, StreamingResponse
@@ -34,8 +35,6 @@ from src.config.session import (
 from src.config.settings import COOKIE_SAMESITE, COOKIE_SECURE, CORS_ORIGINS
 from src.graph.runner import run_travel_agent, stream_travel_agent
 
-# This is to allow nested event loops for async calls in FastAPI
-import nest_asyncio
 nest_asyncio.apply()
 
 

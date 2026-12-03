@@ -1,0 +1,33 @@
+name: CI
+
+on:
+  push:
+    branches: [main, "feature/**"]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    env:
+      # The suite stubs every LLM, MCP server, cache and database.
+      CHECKPOINTER: memory
+      CACHE_ENABLED: "false"
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+
+      - name: Install dependencies
+        run: uv sync --locked
+
+      - name: Lint
+        run: uv run ruff check .
+
+      - name: Unit and graph tests
+        run: uv run pytest --cov=src --cov-report=term-missing
+
+      - name: Intake eval (parser baseline, no API keys)
+        run: uv run python -m evals.run_evals intake --readers parser --no-write

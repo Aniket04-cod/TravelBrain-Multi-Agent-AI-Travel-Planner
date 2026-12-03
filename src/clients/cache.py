@@ -17,7 +17,8 @@ import hashlib
 import json
 import logging
 import time
-from typing import Any, Callable, Optional
+from collections.abc import Callable
+from typing import Any
 
 import redis
 
@@ -31,11 +32,11 @@ from src.config.settings import (
 logger = logging.getLogger(__name__)
 
 
-_client: Optional[redis.Redis] = None
-_last_failure: Optional[float] = None
+_client: redis.Redis | None = None
+_last_failure: float | None = None
 
 
-def get_client() -> Optional[redis.Redis]:
+def get_client() -> redis.Redis | None:
     """
     Return a shared Redis client, or None when caching is unavailable.
 
