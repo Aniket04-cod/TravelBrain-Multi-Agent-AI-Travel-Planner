@@ -1,6 +1,7 @@
 /* ============================================================
    TravelBrain AI — frontend
-   Talks to:  POST   /api/travel  { message, thread_id }
+   Talks to:  POST   /api/travel/stream  { message, thread_id }  (SSE)
+              POST   /api/travel  { message, thread_id }  (fallback)
               GET    /api/config          credential status
               POST   /api/config          set session keys
               DELETE /api/config          fall back to server .env
@@ -46,18 +47,26 @@
   var config = null;     // last /api/config payload
   var savingConfig = false;
 
-  /* One bar, not five rows. The backend answers once at the end, so these
-     weights are an estimate of how long each stage takes - the label is
-     indicative, not a live event feed. */
-  var PHASES = [
-    { label: "Fetching flights data",    weight: 0.22 },
-    { label: "Searching hotels",         weight: 0.18 },
-    { label: "Checking the weather",     weight: 0.14 },
-    { label: "Building your itinerary",  weight: 0.23 },
-    { label: "Writing your final plan",  weight: 0.23 }
+  /* The graph streams one event per agent as it finishes (see
+     /api/travel/stream), so each row below reflects what the backend is
+     actually doing - not a timer. */
+  var STEPS = [
+    { id: "intake_agent",    label: "Understanding your request" },
+    { id: "flight_agent",    label: "Researching flights",  research: true },
+    { id: "hotel_agent",     label: "Searching hotels",     research: true },
+    { id: "weather_agent",   label: "Checking the weather", research: true },
+    { id: "itinerary_agent", label: "Drafting the itinerary" },
+    { id: "critic_agent",    label: "Reviewing it against your constraints" },
+    { id: "final_agent",     label: "Writing your final plan" }
   ];
 
-  var ESTIMATED_MS = 55000;
+  var CHECK_LABELS = {
+    day_coverage: "Every day planned",
+    day_by_day: "Day-by-day plan",
+    budget: "Within budget",
+    destination: "Right destination",
+    weather_awareness: "Weather-aware"
+  };
 
   /* ---------------- utils ---------------- */
 
@@ -447,7 +456,10 @@
 
     var titleBox = el("div", "card-title");
     titleBox.appendChild(el("strong", null, "TravelBrain AI"));
-    titleBox.appendChild(el("small", null, "Plan ready"));
+    var subtitle = "Plan ready";
+    if (typeof result.elapsed_ms === "number") subtitle += " in " + Math.round(result.elapsed_ms / 1000) + "s";
+    if (result.llm_calls) subtitle += " · " + result.llm_calls + " LLM calls";
+    titleBox.appendChild(el("small", null, subtitle));
     head.appendChild(titleBox);
 
     var tools = el("div", "card-tools");
@@ -486,14 +498,91 @@
     /* one message: the final assembled plan. The per-agent flight, hotel,
        weather and itinerary payloads still come back in the response and
        feed this answer, they are just not surfaced as separate tabs. */
+    var chips = tripChips(result.trip);
+    if (chips) card.appendChild(chips);
+
     var body = el("div", "card-body");
     body.appendChild(mdBlock(result.answer, "The agent returned an empty response."));
     card.appendChild(body);
+
+    var review = reviewPanel(result);
+    if (review) card.appendChild(review);
 
     var wrap = el("div", "msg");
     wrap.appendChild(card);
     messages.appendChild(wrap);
     return wrap;
+  }
+
+  /* What the intake agent understood - lets the user spot a misread
+     constraint before trusting the plan. */
+  function tripChips(trip) {
+    if (!trip || !trip.destination) return null;
+
+    var row = el("div", "trip-chips");
+    row.appendChild(el("span", "chips-label", "Understood as"));
+
+    var budget = trip.budget_amount
+      ? Number(trip.budget_amount).toLocaleString() + (trip.budget_currency ? " " + trip.budget_currency : "")
+      : null;
+
+    [
+      trip.destination,
+      trip.origin ? "from " + trip.origin : null,
+      trip.duration_days ? trip.duration_days + " days" : null,
+      trip.travel_dates,
+      trip.travelers ? trip.travelers + (trip.travelers === 1 ? " traveller" : " travellers") : null,
+      budget ? "budget " + budget : null,
+      trip.budget_tier
+    ].forEach(function (text) {
+      if (text) row.appendChild(el("span", "trip-chip", text));
+    });
+
+    return row;
+  }
+
+  /* The critic's checks, plus any agent that fell back to "unavailable". */
+  function reviewPanel(result) {
+    var critique = result.critique || {};
+    var checks = critique.checks || [];
+    var errors = result.agent_errors || [];
+    if (!checks.length && !errors.length) return null;
+
+    var panel = el("div", "review");
+    var head = el("div", "review-head");
+    head.appendChild(el("strong", null, "Automated plan review"));
+
+    var badge = el("span", "review-badge", critique.passed ? "Passed" : "Needs attention");
+    badge.dataset.ok = critique.passed ? "true" : "false";
+    head.appendChild(badge);
+
+    if (result.revisions) {
+      head.appendChild(el("span", "review-meta",
+        "revised " + result.revisions + "× by the critic"));
+    }
+    panel.appendChild(head);
+
+    var list = el("ul", "review-checks");
+    checks.forEach(function (check) {
+      var item = el("li", "review-check");
+      item.dataset.state = check.passed ? "pass" : (check.blocking ? "fail" : "warn");
+      item.appendChild(el("span", "review-mark", check.passed ? "✓" : (check.blocking ? "✕" : "!")));
+      var text = el("div");
+      text.appendChild(el("b", null, CHECK_LABELS[check.name] || check.name));
+      text.appendChild(el("span", null, check.detail));
+      item.appendChild(text);
+      list.appendChild(item);
+    });
+    panel.appendChild(list);
+
+    if (errors.length) {
+      var note = el("p", "review-note",
+        "Some live data was unavailable, so parts of this plan are general guidance: " +
+        errors.map(function (e) { return e.split(":")[0].replace("_agent", ""); }).join(", ") + ".");
+      panel.appendChild(note);
+    }
+
+    return panel;
   }
 
   function renderError(message, kind) {
@@ -541,69 +630,168 @@
     return wrap;
   }
 
-  /* ---------------- pipeline (loading state) ---------------- */
+  /* ---------------- live agent timeline ---------------- */
 
-  function renderPipeline() {
+  function renderTimeline() {
     var card = el("article", "card progress-card");
 
     var head = el("div", "progress-head");
-    var label = el("span", "progress-label", PHASES[0].label);
+    var label = el("span", "progress-label", "Starting the agents…");
     var meta = el("span", "progress-meta");
-    var pct = el("b", null, "0%");
-    meta.appendChild(pct);
-    meta.appendChild(el("span", "progress-sep", "·"));
     var timer = el("span", null, "0s");
     meta.appendChild(timer);
     head.appendChild(label);
     head.appendChild(meta);
     card.appendChild(head);
 
-    var track = el("div", "progress-track");
-    var fill = el("div", "progress-fill");
-    track.appendChild(fill);
-    card.appendChild(track);
+    var list = el("ol", "timeline");
+    var rows = {};
+
+    STEPS.forEach(function (step) {
+      var row = el("li", "tl-step");
+      row.dataset.state = "pending";
+      row.appendChild(el("span", "tl-dot"));
+      var text = el("div", "tl-text");
+      text.appendChild(el("span", "tl-label", step.label));
+      var detail = el("span", "tl-detail");
+      text.appendChild(detail);
+      row.appendChild(text);
+      list.appendChild(row);
+      rows[step.id] = { row: row, detail: detail, label: step.label };
+    });
+
+    card.appendChild(list);
 
     var wrap = el("div", "msg");
     wrap.appendChild(card);
     messages.appendChild(wrap);
 
     var started = Date.now();
-    var currentPhase = -1;
+    var researchDone = {};
+    var interval = setInterval(function () {
+      timer.textContent = Math.floor((Date.now() - started) / 1000) + "s";
+    }, 250);
 
-    function tick() {
-      var elapsed = Date.now() - started;
+    function set(id, state, detail) {
+      var r = rows[id];
+      if (!r) return;
+      r.row.dataset.state = state;
+      if (detail !== undefined) r.detail.textContent = detail || "";
+      if (state === "running") label.textContent = r.label + "…";
+    }
 
-      // creep towards 97% so the bar never claims to be finished early
-      var ratio = Math.min(elapsed / ESTIMATED_MS, 0.97);
-
-      fill.style.width = (ratio * 100).toFixed(1) + "%";
-      pct.textContent = Math.round(ratio * 100) + "%";
-      timer.textContent = Math.floor(elapsed / 1000) + "s";
-
-      var acc = 0;
-      var index = PHASES.length - 1;
-      for (var i = 0; i < PHASES.length; i++) {
-        acc += PHASES[i].weight;
-        if (ratio < acc) { index = i; break; }
+    function handle(event) {
+      if (event.type === "start") {
+        set("intake_agent", "running");
+        return;
       }
+      if (event.type !== "node") return;
 
-      if (index !== currentPhase) {
-        currentPhase = index;
-        label.textContent = PHASES[index].label;
+      var failed = event.errors && event.errors.length;
+      var node = event.node;
+
+      if (node === "intake_agent") {
+        set(node, failed ? "warn" : "done", event.summary || "");
+        STEPS.forEach(function (s) { if (s.research) set(s.id, "running"); });
+      } else if (node === "flight_agent" || node === "hotel_agent" || node === "weather_agent") {
+        set(node, failed ? "warn" : "done", failed ? "Live data unavailable" : "");
+        researchDone[node] = true;
+        if (researchDone.flight_agent && researchDone.hotel_agent && researchDone.weather_agent) {
+          set("itinerary_agent", "running");
+        }
+      } else if (node === "itinerary_agent") {
+        set(node, "done", event.revision ? "Revision " + event.revision : "First draft");
+        set("critic_agent", "running");
+      } else if (node === "critic_agent") {
+        var critique = event.critique || {};
+        var checks = critique.checks || [];
+        var failedChecks = checks.filter(function (c) { return !c.passed && c.blocking; }).length;
+        if (event.next === "revise") {
+          set(node, "warn", failedChecks + " issue" + (failedChecks === 1 ? "" : "s") + " found, sending it back");
+          set("itinerary_agent", "running", "Rewriting to fix the issues");
+        } else {
+          set(node, critique.passed ? "done" : "warn",
+            critique.passed ? "All checks passed" : failedChecks + " unresolved issue" + (failedChecks === 1 ? "" : "s"));
+          set("final_agent", "running");
+        }
+      } else if (node === "final_agent") {
+        set(node, "done");
       }
     }
 
-    tick();
-    var interval = setInterval(tick, 250);
-
     return {
       node: wrap,
-      finish: function () {
-        clearInterval(interval);
-        fill.style.width = "100%";
-        pct.textContent = "100%";
-      }
+      handle: handle,
+      finish: function () { clearInterval(interval); }
     };
+  }
+
+  /* ---------------- streaming transport ---------------- */
+
+  /* POST + SSE. EventSource cannot POST, so the body is read and split on
+     blank lines by hand. Resolves with the final "result" event. */
+  function streamPlan(payload, onEvent) {
+    return fetch("/api/travel/stream", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Accept": "text/event-stream" },
+      body: JSON.stringify(payload)
+    }).then(function (response) {
+      var type = response.headers.get("content-type") || "";
+
+      if (!response.ok || type.indexOf("text/event-stream") === -1 || !response.body) {
+        // 4xx/5xx come back as JSON, exactly like /api/travel.
+        return readJson(response);
+      }
+
+      var reader = response.body.getReader();
+      var decoder = new TextDecoder();
+      var buffer = "";
+      var result = null;
+
+      function pump() {
+        return reader.read().then(function (chunk) {
+          if (chunk.done) {
+            if (!result) throw new Error("The plan stream ended before a result arrived.");
+            return result;
+          }
+
+          buffer += decoder.decode(chunk.value, { stream: true });
+          var blocks = buffer.split("\n\n");
+          buffer = blocks.pop();
+
+          for (var i = 0; i < blocks.length; i++) {
+            var data = blocks[i].split("\n")
+              .filter(function (line) { return line.indexOf("data: ") === 0; })
+              .map(function (line) { return line.slice(6); })
+              .join("");
+            if (!data) continue;
+
+            var event = JSON.parse(data);
+            if (event.type === "error") throw new Error(event.error || "The planner failed.");
+            if (event.type === "result") result = event;
+            onEvent(event);
+          }
+
+          return pump();
+        });
+      }
+
+      return pump();
+    });
+  }
+
+  function readJson(response) {
+    return response.json()
+      .catch(function () { throw new Error("Server returned a non-JSON response (HTTP " + response.status + ")"); })
+      .then(function (data) {
+        if (!response.ok || data.success === false) {
+          var err = new Error(data.error || ("Request failed with HTTP " + response.status));
+          // 428 Precondition Required = a credential is missing.
+          if (response.status === 428) err.__kind = "setup";
+          throw err;
+        }
+        return data;
+      });
   }
 
   /* ---------------- sending ---------------- */
@@ -632,34 +820,17 @@
 
     renderUser(message);
     updateEmptyState();
-    var pipeline = renderPipeline();
+    var timeline = renderTimeline();
     scrollToEnd(true);
 
-    fetch("/api/travel", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ message: message, thread_id: threadId })
-    })
+    streamPlan({ message: message, thread_id: threadId }, timeline.handle)
       .catch(function (e) {
-        e.__kind = "network";
+        if (!e.__kind && e instanceof TypeError) e.__kind = "network";
         throw e;
       })
-      .then(function (response) {
-        return response.json()
-          .catch(function () { throw new Error("Server returned a non-JSON response (HTTP " + response.status + ")"); })
-          .then(function (data) {
-            if (!response.ok || data.success === false) {
-              var err = new Error(data.error || ("Request failed with HTTP " + response.status));
-              // 428 Precondition Required = a credential is missing.
-              if (response.status === 428) err.__kind = "setup";
-              throw err;
-            }
-            return data;
-          });
-      })
       .then(function (data) {
-        pipeline.finish();
-        pipeline.node.remove();
+        timeline.finish();
+        timeline.node.remove();
 
         data.__query = message;
         threadId = data.thread_id || threadId;
@@ -675,8 +846,8 @@
         scrollToEnd(true);
       })
       .catch(function (err) {
-        pipeline.finish();
-        if (pipeline.node.parentNode) pipeline.node.remove();
+        timeline.finish();
+        if (timeline.node.parentNode) timeline.node.remove();
         renderError(err.message || String(err), err.__kind || "server");
         scrollToEnd(true);
         refreshConfig();

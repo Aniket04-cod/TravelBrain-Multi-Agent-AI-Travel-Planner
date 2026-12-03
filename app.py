@@ -1,11 +1,16 @@
+import asyncio
+import json
 import os
-from pathlib import Path
+import queue
+import threading
 import traceback
+from pathlib import Path
+
 import uvicorn
 
 from fastapi import FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel
@@ -23,10 +28,11 @@ from src.clients import cache
 from src.config.session import (
     MissingCredentialsError,
     credential_status,
+    require,
     use_credentials,
 )
 from src.config.settings import COOKIE_SAMESITE, COOKIE_SECURE, CORS_ORIGINS
-from src.graph.runner import run_travel_agent
+from src.graph.runner import run_travel_agent, stream_travel_agent
 
 # This is to allow nested event loops for async calls in FastAPI
 import nest_asyncio
@@ -245,6 +251,78 @@ async def travel_planner(request: Request, request_data: TravelRequest):
             }
         )
 
+
+
+def _sse(event: dict) -> str:
+    return f"event: {event['type']}\ndata: {json.dumps(event, default=str)}\n\n"
+
+
+_STREAM_DONE = object()
+
+
+@app.post("/api/travel/stream")
+async def travel_planner_stream(request: Request, request_data: TravelRequest):
+    """
+    Same request as /api/travel, answered as Server-Sent Events: one event
+    per agent as it finishes, then the full result. The UI uses this to show
+    real progress instead of a timer.
+    """
+
+    credentials = get_credentials_for(_session_id(request))
+    user_message = request_data.message.strip()
+
+    if not user_message:
+        return JSONResponse(
+            status_code=400,
+            content={"success": False, "error": "Message cannot be empty."},
+        )
+
+    # Fail fast with the same 428 the non-streaming endpoint uses.
+    try:
+        with use_credentials(credentials):
+            require("GROQ_API_KEY", "DATABASE_URL")
+    except MissingCredentialsError as e:
+        return JSONResponse(
+            status_code=428,
+            content={"success": False, "error": str(e), "missing": e.missing},
+        )
+
+    events: queue.Queue = queue.Queue()
+
+    def worker():
+        # The graph is synchronous, so it runs on its own thread with the
+        # session's credentials bound for the whole run, and hands events
+        # to the response through a queue.
+        try:
+            with use_credentials(credentials):
+                for event in stream_travel_agent(user_message, request_data.thread_id):
+                    events.put(event)
+        except Exception as e:
+            traceback.print_exc()
+            events.put({"type": "error", "error": str(e)})
+        finally:
+            events.put(_STREAM_DONE)
+
+    threading.Thread(target=worker, daemon=True).start()
+
+    async def event_source():
+        while True:
+            event = await asyncio.to_thread(events.get)
+
+            if event is _STREAM_DONE:
+                break
+
+            yield _sse(event)
+
+    return StreamingResponse(
+        event_source(),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            # Stop nginx-style proxies from buffering the stream.
+            "X-Accel-Buffering": "no",
+        },
+    )
 
 
 @app.head("/", include_in_schema=False)

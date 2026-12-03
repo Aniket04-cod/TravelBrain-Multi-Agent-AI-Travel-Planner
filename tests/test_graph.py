@@ -176,3 +176,36 @@ def test_revision_loop_is_bounded(fake_llm, fake_tools, monkeypatch):
     assert result["revision_count"] == 2
     assert result["critique"]["passed"] is False
     assert result["messages"][-1].content == "FINAL PLAN"
+
+
+def test_stream_reports_each_node_and_the_revision(fake_llm, fake_tools, monkeypatch):
+    drafts = iter(["### Day 1: Rome\nTotal estimated cost: 300 EUR", ITINERARY])
+
+    def responder(messages):
+        text = prompt_text(messages)
+        if "Create a complete travel itinerary" in text:
+            return next(drafts)
+        if "Generate the final travel response" in text:
+            return "FINAL PLAN"
+        return "flights"
+
+    fake_llm.responder = responder
+    fake_llm.structured = {"TripRequest": {"destination": "Rome", "duration_days": 3}}
+
+    runner = importlib.import_module("src.graph.runner")
+    compiled = build_graph().compile(checkpointer=InMemorySaver())
+    monkeypatch.setattr(runner, "get_travel_graph", lambda: compiled)
+    monkeypatch.setattr(runner, "require", lambda *names: None)
+
+    events = list(runner.stream_travel_agent("3 days in Rome", thread_id="s1"))
+    nodes = [e["node"] for e in events if e["type"] == "node"]
+    critic_events = [e for e in events if e.get("node") == "critic_agent"]
+
+    assert events[0]["type"] == "start"
+    assert nodes[0] == "intake_agent"
+    assert set(nodes[1:4]) == {"flight_agent", "hotel_agent", "weather_agent"}
+    assert nodes[4:] == ["itinerary_agent", "critic_agent", "itinerary_agent", "critic_agent", "final_agent"]
+    assert [e["next"] for e in critic_events] == ["revise", "finalize"]
+    assert events[-1]["type"] == "result"
+    assert events[-1]["answer"] == "FINAL PLAN"
+    assert events[-1]["revisions"] == 1
