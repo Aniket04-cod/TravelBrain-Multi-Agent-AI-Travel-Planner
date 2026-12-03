@@ -7,6 +7,7 @@ from langgraph.graph import END, START, StateGraph
 from src.agents.final_agent import final_agent
 from src.agents.flight_agent import flight_agent
 from src.agents.hotel_agent import hotel_agent
+from src.agents.intake_agent import intake_agent
 from src.agents.itinerary_agent import itinerary_agent
 from src.agents.weather_agent import weather_agent
 from src.clients.checkpointer import get_checkpointer
@@ -19,13 +20,15 @@ def build_graph() -> StateGraph:
 
     graph = StateGraph(TravelState)
 
+    graph.add_node("intake_agent", intake_agent)
     graph.add_node("flight_agent", flight_agent)
     graph.add_node("hotel_agent", hotel_agent)
     graph.add_node("weather_agent", weather_agent)
     graph.add_node("itinerary_agent", itinerary_agent)
     graph.add_node("final_agent", final_agent)
 
-    graph.add_edge(START, "flight_agent")
+    graph.add_edge(START, "intake_agent")
+    graph.add_edge("intake_agent", "flight_agent")
     graph.add_edge("flight_agent", "hotel_agent")
     graph.add_edge("hotel_agent", "weather_agent")
     graph.add_edge("weather_agent", "itinerary_agent")

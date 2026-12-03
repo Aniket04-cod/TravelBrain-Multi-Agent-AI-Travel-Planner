@@ -24,6 +24,20 @@ def test_hotel_agent_survives_search_outage(fake_tools):
     assert update["agent_errors"] == ["hotel_agent: tavily 503"]
 
 
+def test_weather_agent_uses_intake_destination_without_llm(fake_tools, fake_llm):
+    update = weather_agent(STATE)
+
+    assert "light rain" in update["weather_results"]
+    assert update["llm_calls"] == 0
+    assert fake_llm.calls == []
+
+
+def test_weather_agent_skips_cleanly_without_destination(fake_tools):
+    update = weather_agent({"user_query": "make it cheaper", "trip": {}})
+
+    assert "no destination" in update["weather_results"]
+
+
 def test_weather_agent_survives_api_outage(fake_tools, fake_llm):
     fake_tools["weather"] = RuntimeError("openweather down")
 

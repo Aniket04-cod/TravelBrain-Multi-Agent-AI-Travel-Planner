@@ -8,6 +8,9 @@ You are a travel flight expert.
 User Query:
 {query}
 
+Trip constraints (already extracted - treat these as authoritative):
+{trip_brief}
+
 Airport Information:
 {airport_data}
 
@@ -36,6 +39,9 @@ Create a complete travel itinerary.
 User Query:
 {user_query}
 
+Trip constraints (authoritative - the plan must satisfy all of them):
+{trip_brief}
+
 Flight Results:
 {flight_results}
 
@@ -46,7 +52,13 @@ Weather Results:
 {weather_results}
 
 Make the itinerary practical, budget-aware, and easy to follow.
-"""
+
+Output contract (an automated reviewer checks this):
+- One heading per day, written exactly as "### Day N: <title>", covering
+  {day_instruction}.
+- Finish with a single line "Total estimated cost: <amount> <currency>"
+  {budget_instruction}.
+{revision_feedback}"""
 
 
 FINAL_SYSTEM_PROMPT = "You are a professional AI travel booking assistant."
@@ -56,6 +68,9 @@ Generate the final travel response for the user.
 
 User Request:
 {user_query}
+
+Trip constraints:
+{trip_brief}
 
 Flights:
 {flight_results}
@@ -85,10 +100,18 @@ Important:
 - Mention that live flight API may not provide ticket prices if pricing is unavailable.
 - Include weather-based travel advice.
 - Keep the response useful for real travel planning.
+- Keep the itinerary's "### Day N" headings and its "Total estimated cost"
+  figure unchanged - they were already checked against the constraints.
+- If any section above says it is unavailable, say so plainly instead of
+  inventing data for it.
 """
 
 
 HOTEL_SEARCH_QUERY = "Best hotels for {user_query}"
+
+# Used instead of the raw query once the destination is known: a targeted
+# search returns far more relevant hotels than the whole chat message.
+HOTEL_TARGETED_QUERY = "Best {tier}hotels in {destination}{when}{party}"
 
 
 WEATHER_RESULTS_TEMPLATE = """
@@ -108,3 +131,24 @@ DESTINATION_EXTRACTION_PROMPT = """
 
     Return only destination name.
     """
+
+
+INTAKE_SYSTEM_PROMPT = (
+    "You extract structured travel constraints from a user's message. "
+    "Only record what the user actually said or clearly implied; leave a "
+    "field empty rather than guessing."
+)
+
+INTAKE_AGENT_PROMPT = """
+Today's date: {today}
+
+User message:
+{query}
+
+Extract the trip constraints. Notes:
+- "5 nights" means duration_days = 6; "a week" means 7.
+- budget_amount is the TOTAL budget as a plain number; convert "40k" to
+  40000 and "1.5 lakh" to 150000. Use the ISO currency code.
+- If the message is a follow-up ("make it cheaper", "add a day"), fill in
+  only what the message itself states.
+"""

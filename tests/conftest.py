@@ -74,6 +74,7 @@ def prompt_text(messages) -> str:
 LLM_MODULES = [
     "src.agents.destination",
     "src.agents.flight_agent",
+    "src.agents.intake_agent",
     "src.agents.itinerary_agent",
     "src.agents.final_agent",
 ]

@@ -1,12 +1,12 @@
-"""Fetches current weather and forecast for the extracted destination."""
+"""Fetches current weather and forecast for the destination the intake agent found."""
 
 import logging
 
 from langchain_core.messages import AIMessage
 
 from src.agents.prompts import WEATHER_RESULTS_TEMPLATE
+from src.agents.schemas import trip_from_state
 from src.graph.state import TravelState
-from src.agents.destination import extract_destination
 from src.mcp_servers.local import forecast_mcp_search, weather_mcp_search
 from src.utils.async_utils import run_async
 
@@ -14,9 +14,19 @@ logger = logging.getLogger(__name__)
 
 
 def weather_agent(state: TravelState):
-    try:
-        city = extract_destination(state["user_query"])
+    # The destination comes from the intake agent, so this node no longer
+    # spends its own LLM call re-extracting it from the query.
+    city = trip_from_state(state).destination
 
+    if not city:
+        return {
+            "weather_results": "Weather information unavailable: no destination identified.",
+            "messages": [AIMessage(content="Weather skipped: no destination")],
+            "llm_calls": 0,
+            "agent_errors": ["weather_agent: no destination identified"],
+        }
+
+    try:
         weather_data = run_async(weather_mcp_search(city))
         forecast_data = run_async(forecast_mcp_search(city))
 
@@ -36,8 +46,6 @@ def weather_agent(state: TravelState):
         "messages": [
             AIMessage(content="Weather information fetched")
         ],
-        # extract_destination is one LLM call (zero on a cache hit, but we
-        # count the worst case so the number is an upper bound on spend).
-        "llm_calls": 1,
+        "llm_calls": 0,
         "agent_errors": errors,
     }

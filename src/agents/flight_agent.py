@@ -3,6 +3,7 @@
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
 
 from src.agents.prompts import FLIGHT_AGENT_PROMPT, FLIGHT_SYSTEM_PROMPT
+from src.agents.schemas import trip_from_state
 from src.clients.llm import get_llm
 from src.config.settings import (
     AIRLINE_DATA_CHAR_LIMIT,
@@ -22,6 +23,7 @@ def flight_agent(state: TravelState):
 
         prompt = FLIGHT_AGENT_PROMPT.format(
             query=query,
+            trip_brief=trip_from_state(state).brief(),
             airport_data=truncate(airports, AIRPORT_DATA_CHAR_LIMIT),
             airline_data=truncate(airlines, AIRLINE_DATA_CHAR_LIMIT),
         )
