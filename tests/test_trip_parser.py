@@ -19,6 +19,8 @@ from src.agents.trip_parser import (
         ("a 10-day tour", 10),
         ("5 nights in Bali", 6),
         ("2 weeks in Peru", 14),
+        ("Two weeks in Kyoto", 14),
+        ("three-day break", 3),
         ("a week in Rome", 7),
         ("weekend in Goa", 2),
         ("trip to Rome", None),
@@ -46,6 +48,7 @@ def test_parse_budget(text, amount, currency):
 def test_parse_travelers():
     assert parse_travelers("4 friends") == 4
     assert parse_travelers("family of 5") == 5
+    assert parse_travelers("three friends") == 3
     assert parse_travelers("our honeymoon") == 2
     assert parse_travelers("solo trip") == 1
     assert parse_travelers("a trip") is None

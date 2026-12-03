@@ -1,0 +1,62 @@
+[
+  {
+    "id": "tokyo-classic",
+    "query": "Plan a 7 day trip to Tokyo from Dhaka in April, mid-range budget",
+    "expect": {"destination": "Tokyo", "origin": "Dhaka", "duration_days": 7, "budget_tier": "mid-range"}
+  },
+  {
+    "id": "goa-friends-k",
+    "query": "Weekend in Goa for 4 friends under Rs 40k total",
+    "expect": {"destination": "Goa", "duration_days": 2, "travelers": 4, "budget_amount": 40000, "budget_currency": "INR"}
+  },
+  {
+    "id": "bali-honeymoon-nights",
+    "query": "Honeymoon to Bali, 5 nights, budget $3,000",
+    "expect": {"destination": "Bali", "duration_days": 6, "travelers": 2, "budget_amount": 3000, "budget_currency": "USD"}
+  },
+  {
+    "id": "nyc-family-lakh",
+    "query": "Family of 4 visiting New York City for a week with 1.5 lakh INR",
+    "expect": {"destination": "New York", "duration_days": 7, "travelers": 4, "budget_amount": 150000, "budget_currency": "INR"}
+  },
+  {
+    "id": "paris-vague",
+    "query": "I want to plan a trip to Paris in July. Can you help me find flights, hotels, and an itinerary?",
+    "expect": {"destination": "Paris", "travel_dates": "July"}
+  },
+  {
+    "id": "europe-region",
+    "query": "Plan a 10 day Europe trip from India in April, mid-range budget",
+    "expect": {"destination": "Europe", "origin": "India", "duration_days": 10, "budget_tier": "mid-range"}
+  },
+  {
+    "id": "lisbon-solo-euro",
+    "query": "Solo backpacking trip to Lisbon for 4 days, around €600, I love street food and live music",
+    "expect": {"destination": "Lisbon", "duration_days": 4, "travelers": 1, "budget_amount": 600, "budget_currency": "EUR", "budget_tier": "budget"}
+  },
+  {
+    "id": "kyoto-luxury-weeks",
+    "query": "Two weeks in Kyoto in November for my wife and me, 5-star ryokans, budget 12000 USD",
+    "expect": {"destination": "Kyoto", "duration_days": 14, "travelers": 2, "budget_amount": 12000, "budget_currency": "USD", "budget_tier": "luxury"}
+  },
+  {
+    "id": "dubai-from-mumbai",
+    "query": "3 nights in Dubai from Mumbai for 2 adults, mid range, AED 5000",
+    "expect": {"destination": "Dubai", "origin": "Mumbai", "duration_days": 4, "travelers": 2, "budget_amount": 5000, "budget_currency": "AED", "budget_tier": "mid-range"}
+  },
+  {
+    "id": "london-pounds-lowercase",
+    "query": "can you plan 6 days in london for 3 people, about 2500 pounds",
+    "expect": {"destination": "London", "duration_days": 6, "travelers": 3, "budget_amount": 2500, "budget_currency": "GBP"}
+  },
+  {
+    "id": "iceland-no-numbers",
+    "query": "Road trip around Iceland to see the northern lights, cheap as possible",
+    "expect": {"destination": "Iceland", "budget_tier": "budget"}
+  },
+  {
+    "id": "singapore-dates",
+    "query": "Singapore 12-16 March, 2 travellers, SGD 3,500 all in",
+    "expect": {"destination": "Singapore", "travelers": 2, "budget_amount": 3500, "budget_currency": "SGD"}
+  }
+]

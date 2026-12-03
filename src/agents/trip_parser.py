@@ -85,8 +85,22 @@ def parse_budget(text: str) -> tuple[float | None, str | None]:
     return amount, currency
 
 
+NUMBER_WORDS = {
+    "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7,
+    "eight": 8, "nine": 9, "ten": 10, "eleven": 11, "twelve": 12, "fourteen": 14,
+}
+
+_NUMBER_WORD = re.compile(r"\b(" + "|".join(NUMBER_WORDS) + r")\b(?=[\s-]+(?:days?|nights?|weeks?|people|persons|adults|friends|travell?ers))")
+
+
+def _words_to_digits(text: str) -> str:
+    """'two weeks' -> '2 weeks', only where a unit follows the word."""
+
+    return _NUMBER_WORD.sub(lambda m: str(NUMBER_WORDS[m.group(1)]), text.lower())
+
+
 def parse_duration(text: str) -> int | None:
-    lowered = text.lower()
+    lowered = _words_to_digits(text)
 
     match = re.search(r"\b(\d{1,2})\s*[- ]?\s*(?:days?|d)\b", lowered)
     if match:
@@ -113,7 +127,7 @@ def parse_duration(text: str) -> int | None:
 
 
 def parse_travelers(text: str) -> int | None:
-    lowered = text.lower()
+    lowered = _words_to_digits(text)
 
     match = re.search(
         r"\b(\d{1,2})\s*(?:people|persons|travell?ers|adults|friends|of us|pax)\b", lowered

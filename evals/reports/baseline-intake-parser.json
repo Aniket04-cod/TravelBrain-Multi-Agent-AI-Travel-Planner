@@ -1,0 +1,361 @@
+{
+  "suite": "intake",
+  "readers": [
+    "parser"
+  ],
+  "summary": {
+    "parser": {
+      "field_accuracy": 0.945,
+      "exact_match_rate": 0.75,
+      "errors": 0
+    }
+  },
+  "rows": [
+    {
+      "id": "tokyo-classic",
+      "query": "Plan a 7 day trip to Tokyo from Dhaka in April, mid-range budget",
+      "readers": {
+        "parser": {
+          "fields": {
+            "destination": true,
+            "origin": true,
+            "duration_days": true,
+            "budget_tier": true
+          },
+          "correct": 4,
+          "total": 4,
+          "exact": true,
+          "trip": {
+            "destination": "Tokyo",
+            "origin": "Dhaka",
+            "duration_days": 7,
+            "travel_dates": "April",
+            "travelers": null,
+            "budget_amount": null,
+            "budget_currency": null,
+            "budget_tier": "mid-range",
+            "interests": []
+          }
+        }
+      }
+    },
+    {
+      "id": "goa-friends-k",
+      "query": "Weekend in Goa for 4 friends under Rs 40k total",
+      "readers": {
+        "parser": {
+          "fields": {
+            "destination": true,
+            "duration_days": true,
+            "travelers": true,
+            "budget_amount": true,
+            "budget_currency": true
+          },
+          "correct": 5,
+          "total": 5,
+          "exact": true,
+          "trip": {
+            "destination": "Goa",
+            "origin": null,
+            "duration_days": 2,
+            "travel_dates": null,
+            "travelers": 4,
+            "budget_amount": 40000.0,
+            "budget_currency": "INR",
+            "budget_tier": null,
+            "interests": []
+          }
+        }
+      }
+    },
+    {
+      "id": "bali-honeymoon-nights",
+      "query": "Honeymoon to Bali, 5 nights, budget $3,000",
+      "readers": {
+        "parser": {
+          "fields": {
+            "destination": true,
+            "duration_days": true,
+            "travelers": true,
+            "budget_amount": true,
+            "budget_currency": true
+          },
+          "correct": 5,
+          "total": 5,
+          "exact": true,
+          "trip": {
+            "destination": "Bali",
+            "origin": null,
+            "duration_days": 6,
+            "travel_dates": null,
+            "travelers": 2,
+            "budget_amount": 3000.0,
+            "budget_currency": "USD",
+            "budget_tier": null,
+            "interests": []
+          }
+        }
+      }
+    },
+    {
+      "id": "nyc-family-lakh",
+      "query": "Family of 4 visiting New York City for a week with 1.5 lakh INR",
+      "readers": {
+        "parser": {
+          "fields": {
+            "destination": true,
+            "duration_days": true,
+            "travelers": true,
+            "budget_amount": true,
+            "budget_currency": true
+          },
+          "correct": 5,
+          "total": 5,
+          "exact": true,
+          "trip": {
+            "destination": "New York City",
+            "origin": null,
+            "duration_days": 7,
+            "travel_dates": null,
+            "travelers": 4,
+            "budget_amount": 150000.0,
+            "budget_currency": "INR",
+            "budget_tier": null,
+            "interests": []
+          }
+        }
+      }
+    },
+    {
+      "id": "paris-vague",
+      "query": "I want to plan a trip to Paris in July. Can you help me find flights, hotels, and an itinerary?",
+      "readers": {
+        "parser": {
+          "fields": {
+            "destination": true,
+            "travel_dates": true
+          },
+          "correct": 2,
+          "total": 2,
+          "exact": true,
+          "trip": {
+            "destination": "Paris",
+            "origin": null,
+            "duration_days": null,
+            "travel_dates": "July",
+            "travelers": null,
+            "budget_amount": null,
+            "budget_currency": null,
+            "budget_tier": null,
+            "interests": []
+          }
+        }
+      }
+    },
+    {
+      "id": "europe-region",
+      "query": "Plan a 10 day Europe trip from India in April, mid-range budget",
+      "readers": {
+        "parser": {
+          "fields": {
+            "destination": false,
+            "origin": true,
+            "duration_days": true,
+            "budget_tier": true
+          },
+          "correct": 3,
+          "total": 4,
+          "exact": false,
+          "trip": {
+            "destination": null,
+            "origin": "India",
+            "duration_days": 10,
+            "travel_dates": "April",
+            "travelers": null,
+            "budget_amount": null,
+            "budget_currency": null,
+            "budget_tier": "mid-range",
+            "interests": []
+          }
+        }
+      }
+    },
+    {
+      "id": "lisbon-solo-euro",
+      "query": "Solo backpacking trip to Lisbon for 4 days, around \u20ac600, I love street food and live music",
+      "readers": {
+        "parser": {
+          "fields": {
+            "destination": true,
+            "duration_days": true,
+            "travelers": true,
+            "budget_amount": true,
+            "budget_currency": true,
+            "budget_tier": true
+          },
+          "correct": 6,
+          "total": 6,
+          "exact": true,
+          "trip": {
+            "destination": "Lisbon",
+            "origin": null,
+            "duration_days": 4,
+            "travel_dates": null,
+            "travelers": 1,
+            "budget_amount": 600.0,
+            "budget_currency": "EUR",
+            "budget_tier": "budget",
+            "interests": []
+          }
+        }
+      }
+    },
+    {
+      "id": "kyoto-luxury-weeks",
+      "query": "Two weeks in Kyoto in November for my wife and me, 5-star ryokans, budget 12000 USD",
+      "readers": {
+        "parser": {
+          "fields": {
+            "destination": true,
+            "duration_days": true,
+            "travelers": true,
+            "budget_amount": true,
+            "budget_currency": true,
+            "budget_tier": true
+          },
+          "correct": 6,
+          "total": 6,
+          "exact": true,
+          "trip": {
+            "destination": "Kyoto",
+            "origin": null,
+            "duration_days": 14,
+            "travel_dates": "November",
+            "travelers": 2,
+            "budget_amount": 12000.0,
+            "budget_currency": "USD",
+            "budget_tier": "luxury",
+            "interests": []
+          }
+        }
+      }
+    },
+    {
+      "id": "dubai-from-mumbai",
+      "query": "3 nights in Dubai from Mumbai for 2 adults, mid range, AED 5000",
+      "readers": {
+        "parser": {
+          "fields": {
+            "destination": true,
+            "origin": true,
+            "duration_days": true,
+            "travelers": true,
+            "budget_amount": true,
+            "budget_currency": true,
+            "budget_tier": true
+          },
+          "correct": 7,
+          "total": 7,
+          "exact": true,
+          "trip": {
+            "destination": "Dubai",
+            "origin": "Mumbai",
+            "duration_days": 4,
+            "travel_dates": null,
+            "travelers": 2,
+            "budget_amount": 5000.0,
+            "budget_currency": "AED",
+            "budget_tier": "mid-range",
+            "interests": []
+          }
+        }
+      }
+    },
+    {
+      "id": "london-pounds-lowercase",
+      "query": "can you plan 6 days in london for 3 people, about 2500 pounds",
+      "readers": {
+        "parser": {
+          "fields": {
+            "destination": false,
+            "duration_days": true,
+            "travelers": true,
+            "budget_amount": true,
+            "budget_currency": true
+          },
+          "correct": 4,
+          "total": 5,
+          "exact": false,
+          "trip": {
+            "destination": null,
+            "origin": null,
+            "duration_days": 6,
+            "travel_dates": null,
+            "travelers": 3,
+            "budget_amount": 2500.0,
+            "budget_currency": "GBP",
+            "budget_tier": null,
+            "interests": []
+          }
+        }
+      }
+    },
+    {
+      "id": "iceland-no-numbers",
+      "query": "Road trip around Iceland to see the northern lights, cheap as possible",
+      "readers": {
+        "parser": {
+          "fields": {
+            "destination": true,
+            "budget_tier": true
+          },
+          "correct": 2,
+          "total": 2,
+          "exact": true,
+          "trip": {
+            "destination": "Iceland",
+            "origin": null,
+            "duration_days": null,
+            "travel_dates": null,
+            "travelers": null,
+            "budget_amount": null,
+            "budget_currency": null,
+            "budget_tier": "budget",
+            "interests": []
+          }
+        }
+      }
+    },
+    {
+      "id": "singapore-dates",
+      "query": "Singapore 12-16 March, 2 travellers, SGD 3,500 all in",
+      "readers": {
+        "parser": {
+          "fields": {
+            "destination": false,
+            "travelers": true,
+            "budget_amount": true,
+            "budget_currency": true
+          },
+          "correct": 3,
+          "total": 4,
+          "exact": false,
+          "trip": {
+            "destination": null,
+            "origin": null,
+            "duration_days": null,
+            "travel_dates": "March",
+            "travelers": 2,
+            "budget_amount": 3500.0,
+            "budget_currency": "SGD",
+            "budget_tier": null,
+            "interests": []
+          }
+        }
+      }
+    }
+  ],
+  "timestamp": "2026-12-03 19:49",
+  "model": "none (parser only)",
+  "max_revisions": 2
+}
