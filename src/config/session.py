@@ -72,8 +72,19 @@ def resolve_database_url() -> str | None:
     return settings.normalize_database_url(url) if url else None
 
 
+def required_credentials() -> list[str]:
+    """Keys the current configuration actually needs."""
+
+    if settings.CHECKPOINTER == "memory":
+        return ["GROQ_API_KEY"]
+
+    return ["GROQ_API_KEY", "DATABASE_URL"]
+
+
 def require(*names: str) -> None:
     """Raise MissingCredentialsError listing whichever of these is absent."""
+
+    names = tuple(name for name in names if name in required_credentials())
 
     resolvers = {
         "GROQ_API_KEY": resolve_groq_api_key,
@@ -134,7 +145,10 @@ def credential_status() -> dict:
         for name, source in sources.items()
     }
 
-    missing = [name for name, source in sources.items() if source is None]
+    missing = [
+        name for name, source in sources.items()
+        if source is None and name in required_credentials()
+    ]
 
     return {
         "ready": not missing,

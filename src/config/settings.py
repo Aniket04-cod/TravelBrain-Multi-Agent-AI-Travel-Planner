@@ -49,6 +49,19 @@ GROQ_MODEL = os.getenv("GROQ_MODEL", "openai/gpt-oss-20b")
 
 
 # =========================
+# Conversation persistence
+# =========================
+
+# "postgres" (default) persists threads in DATABASE_URL. "memory" keeps them
+# in-process, so the app runs with only a Groq key - nothing survives a
+# restart, which is fine for local development and demos.
+CHECKPOINTER = os.getenv("CHECKPOINTER", "postgres").strip().lower()
+
+if CHECKPOINTER not in ("postgres", "memory"):
+    raise ValueError(f"CHECKPOINTER must be 'postgres' or 'memory', not {CHECKPOINTER!r}")
+
+
+# =========================
 # Prompt truncation limits
 # =========================
 

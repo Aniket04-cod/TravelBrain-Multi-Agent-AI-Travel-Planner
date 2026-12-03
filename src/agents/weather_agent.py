@@ -1,5 +1,6 @@
 """Fetches current weather and forecast for the destination the intake agent found."""
 
+import asyncio
 import logging
 
 from langchain_core.messages import AIMessage
@@ -11,6 +12,13 @@ from src.mcp_servers.local import forecast_mcp_search, weather_mcp_search
 from src.utils.async_utils import run_async
 
 logger = logging.getLogger(__name__)
+
+
+async def _fetch(city: str):
+    return await asyncio.gather(
+        weather_mcp_search(city),
+        forecast_mcp_search(city),
+    )
 
 
 def weather_agent(state: TravelState):
@@ -27,8 +35,8 @@ def weather_agent(state: TravelState):
         }
 
     try:
-        weather_data = run_async(weather_mcp_search(city))
-        forecast_data = run_async(forecast_mcp_search(city))
+        # Independent calls to the same server: fetch them concurrently.
+        weather_data, forecast_data = run_async(_fetch(city))
 
         weather_results = WEATHER_RESULTS_TEMPLATE.format(
             weather_data=weather_data,

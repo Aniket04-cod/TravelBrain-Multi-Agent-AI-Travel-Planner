@@ -3,9 +3,8 @@
 from functools import lru_cache
 
 import psycopg
-from psycopg.rows import dict_row
-
 from langgraph.checkpoint.postgres import PostgresSaver
+from psycopg.rows import dict_row
 
 from src.config.session import require, resolve_database_url
 

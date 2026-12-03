@@ -1,5 +1,7 @@
 """Turns the user query into concrete flight guidance using AviationStack MCP."""
 
+import asyncio
+
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
 
 from src.agents.prompts import FLIGHT_AGENT_PROMPT, FLIGHT_SYSTEM_PROMPT
@@ -14,12 +16,20 @@ from src.mcp_servers.local import aviation_mcp_call
 from src.utils.async_utils import run_async, truncate
 
 
+async def _fetch_reference_data():
+    """Airports and airlines are independent lookups - fetch them together."""
+
+    return await asyncio.gather(
+        aviation_mcp_call("list_airports"),
+        aviation_mcp_call("list_airlines"),
+    )
+
+
 def flight_agent(state: TravelState):
     query = state["user_query"]
 
     try:
-        airports = run_async(aviation_mcp_call("list_airports"))
-        airlines = run_async(aviation_mcp_call("list_airlines"))
+        airports, airlines = run_async(_fetch_reference_data())
 
         prompt = FLIGHT_AGENT_PROMPT.format(
             query=query,

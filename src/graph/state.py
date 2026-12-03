@@ -5,7 +5,6 @@ from typing import Annotated, Any, TypedDict
 
 from langchain_core.messages import AnyMessage
 
-
 # =========================
 # Reducers
 # =========================
