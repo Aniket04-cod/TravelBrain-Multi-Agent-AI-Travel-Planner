@@ -62,6 +62,19 @@ if CHECKPOINTER not in ("postgres", "memory"):
 
 
 # =========================
+# Itinerary critic
+# =========================
+
+# How many times the critic may send a draft back to the itinerary agent.
+# Each revision costs one extra LLM call; 0 turns the loop off (checks are
+# still run and reported).
+MAX_ITINERARY_REVISIONS = int(os.getenv("MAX_ITINERARY_REVISIONS", "2"))
+
+# How far over the stated budget a total may be before it counts as a miss.
+BUDGET_TOLERANCE = float(os.getenv("BUDGET_TOLERANCE", "0.05"))
+
+
+# =========================
 # Prompt truncation limits
 # =========================
 

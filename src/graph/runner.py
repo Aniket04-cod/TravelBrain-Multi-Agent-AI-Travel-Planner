@@ -11,6 +11,7 @@ def run_travel_agent(user_input: str, thread_id: str | None = None) -> dict:
     # Check everything up front so the caller learns about every missing key
     # at once, rather than one per failed attempt.
     require("GROQ_API_KEY", "DATABASE_URL")
+    # (DATABASE_URL is skipped automatically when CHECKPOINTER=memory.)
 
     if not thread_id:
         thread_id = f"user_{uuid.uuid4().hex}"
@@ -36,6 +37,10 @@ def run_travel_agent(user_input: str, thread_id: str | None = None) -> dict:
         "weather_results": result.get("weather_results", ""),
         "itinerary": result.get("itinerary", ""),
         "llm_calls": result.get("llm_calls", 0),
+        "trip": result.get("trip", {}),
+        "critique": result.get("critique", {}),
+        "revisions": result.get("revision_count", 0),
+        "agent_errors": result.get("agent_errors", []),
     }
 
 

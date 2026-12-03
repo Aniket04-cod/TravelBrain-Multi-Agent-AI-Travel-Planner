@@ -1,3 +1,4 @@
+from src.agents.critic_agent import critic_agent
 from src.agents.destination import extract_destination
 from src.agents.final_agent import final_agent
 from src.agents.flight_agent import flight_agent
@@ -7,6 +8,7 @@ from src.agents.itinerary_agent import itinerary_agent
 from src.agents.weather_agent import weather_agent
 
 __all__ = [
+    "critic_agent",
     "extract_destination",
     "final_agent",
     "flight_agent",

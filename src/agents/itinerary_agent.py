@@ -2,7 +2,11 @@
 
 from langchain_core.messages import HumanMessage, SystemMessage
 
-from src.agents.prompts import ITINERARY_AGENT_PROMPT, ITINERARY_SYSTEM_PROMPT
+from src.agents.prompts import (
+    ITINERARY_AGENT_PROMPT,
+    ITINERARY_REVISION_NOTE,
+    ITINERARY_SYSTEM_PROMPT,
+)
 from src.agents.schemas import TripRequest, trip_from_state
 from src.clients.llm import get_llm
 from src.graph.state import TravelState
@@ -40,14 +44,34 @@ def build_itinerary_prompt(state: TravelState, revision_feedback: str = "") -> s
     )
 
 
+def is_revision(state: TravelState) -> bool:
+    """True when the critic has rejected the current draft."""
+
+    critique = state.get("critique") or {}
+
+    return bool(critique) and not critique.get("passed", True) and bool(state.get("itinerary"))
+
+
 def itinerary_agent(state: TravelState):
+    revision = state.get("revision_count", 0)
+    feedback = ""
+
+    if is_revision(state):
+        revision += 1
+        feedback = ITINERARY_REVISION_NOTE.format(
+            revision=revision,
+            feedback=state["critique"].get("feedback", ""),
+            previous_itinerary=state["itinerary"],
+        )
+
     response = get_llm().invoke([
         SystemMessage(content=ITINERARY_SYSTEM_PROMPT),
-        HumanMessage(content=build_itinerary_prompt(state)),
+        HumanMessage(content=build_itinerary_prompt(state, revision_feedback=feedback)),
     ])
 
     return {
         "itinerary": response.content,
+        "revision_count": revision,
         "messages": [response],
         "llm_calls": 1,
     }

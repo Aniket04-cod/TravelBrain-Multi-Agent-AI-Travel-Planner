@@ -83,7 +83,7 @@ Weather:
 
 Itinerary:
 {itinerary}
-
+{quality_notes}
 Format the final answer beautifully using these sections:
 
 1. Trip Summary
@@ -104,6 +104,8 @@ Important:
   figure unchanged - they were already checked against the constraints.
 - If any section above says it is unavailable, say so plainly instead of
   inventing data for it.
+- If the automated review lists unresolved issues, mention them briefly in
+  Final Recommendations rather than hiding them.
 """
 
 
@@ -151,4 +153,23 @@ Extract the trip constraints. Notes:
   40000 and "1.5 lakh" to 150000. Use the ISO currency code.
 - If the message is a follow-up ("make it cheaper", "add a day"), fill in
   only what the message itself states.
+"""
+
+
+ITINERARY_REVISION_NOTE = """
+This is revision {revision} of the itinerary. An automated reviewer rejected
+the previous draft for these reasons:
+{feedback}
+
+Previous draft:
+{previous_itinerary}
+
+Rewrite the COMPLETE itinerary so every issue above is fixed, keeping the
+parts that were fine.
+"""
+
+
+QUALITY_NOTES_TEMPLATE = """
+Automated review of the itinerary (score {score}):
+{lines}
 """
